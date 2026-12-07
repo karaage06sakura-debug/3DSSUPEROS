@@ -1,0 +1,2191 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=320, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>3DS Dual-Screen OS Portal v2</title>
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+html, body {
+  width: 320px;
+  height: 480px;
+  overflow: hidden;
+  font-family: sans-serif;
+  font-size: 11px;
+  line-height: 1.25;
+  background: #111;
+  color: #222;
+}
+#os-container {
+  width: 320px;
+  height: 480px;
+  overflow: hidden;
+  position: relative;
+}
+/* テーマ定義 (Light / Dark) */
+.theme-light {
+  --bg-top: #eef4fa;
+  --bg-bot: #f7f9fc;
+  --bg-card: #ffffff;
+  --bg-bar: #2c3e50;
+  --fg-bar: #ffffff;
+  --fg-main: #1a202c;
+  --fg-sub: #4a5568;
+  --border: #cbd5e0;
+  --accent: #0077cc;
+  --accent-fg: #ffffff;
+  --btn-bg: #e2e8f0;
+  --btn-fg: #1a202c;
+  --btn-act: #cbd5e0;
+}
+.theme-dark {
+  --bg-top: #12171f;
+  --bg-bot: #1a202c;
+  --bg-card: #2d3748;
+  --bg-bar: #0d1117;
+  --fg-bar: #e2e8f0;
+  --fg-main: #f7fafc;
+  --fg-sub: #a0aec0;
+  --border: #4a5568;
+  --accent: #3182ce;
+  --accent-fg: #ffffff;
+  --btn-bg: #2d3748;
+  --btn-fg: #f7fafc;
+  --btn-act: #4a5568;
+}
+
+/* 上画面: 320x240 厳密固定 */
+#top-screen {
+  width: 320px;
+  height: 240px;
+  background: var(--bg-top);
+  color: var(--fg-main);
+  border-bottom: 2px solid #000;
+  overflow: hidden;
+  position: relative;
+  padding: 4px;
+}
+.top-header {
+  height: 18px;
+  background: var(--bg-bar);
+  color: var(--fg-bar);
+  font-size: 10px;
+  font-weight: bold;
+  padding: 2px 6px;
+  border-radius: 3px;
+  margin-bottom: 4px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.top-header-right {
+  float: right;
+  font-weight: normal;
+}
+.top-body {
+  height: 210px;
+  overflow: hidden;
+  position: relative;
+}
+
+/* 下画面: 320x240 厳密固定 */
+#bottom-screen {
+  width: 320px;
+  height: 240px;
+  background: var(--bg-bot);
+  color: var(--fg-main);
+  overflow: hidden;
+  position: relative;
+}
+/* ステータスバー: 高さ22px固定 */
+#status-bar {
+  width: 320px;
+  height: 22px;
+  background: var(--bg-bar);
+  color: var(--fg-bar);
+  padding: 2px 4px;
+  font-size: 10px;
+  line-height: 18px;
+  overflow: hidden;
+}
+#btn-theme {
+  float: left;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 9px;
+  background: #4a5568;
+  color: #fff;
+  border: 1px solid #718096;
+  border-radius: 3px;
+}
+#status-title {
+  float: left;
+  margin-left: 6px;
+  font-weight: bold;
+  width: 170px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#btn-home {
+  float: right;
+  height: 18px;
+  padding: 0 7px;
+  font-size: 9px;
+  font-weight: bold;
+  background: #e53e3e;
+  color: #fff;
+  border: 1px solid #fc8181;
+  border-radius: 3px;
+}
+
+/* 下画面メインコンテンツ: 高さ218px */
+#bottom-body {
+  width: 320px;
+  height: 218px;
+  padding: 4px;
+  overflow: hidden;
+  position: relative;
+}
+
+/* 汎用UIパーツ */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px;
+  margin-bottom: 4px;
+}
+.btn {
+  display: inline-block;
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 3px 6px;
+  font-size: 11px;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+}
+.btn:active {
+  background: var(--btn-act);
+}
+.btn-accent {
+  background: var(--accent);
+  color: var(--accent-fg);
+  border-color: var(--accent);
+}
+.btn-danger {
+  background: #e53e3e;
+  color: #fff;
+  border-color: #c53030;
+}
+.btn-sm {
+  padding: 2px 4px;
+  font-size: 10px;
+}
+input[type="text"], textarea, select {
+  background: var(--bg-card);
+  color: var(--fg-main);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 2px 4px;
+  font-size: 11px;
+  font-family: sans-serif;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th, td {
+  border: 1px solid var(--border);
+  padding: 2px 3px;
+  font-size: 10px;
+}
+th {
+  background: var(--btn-bg);
+}
+
+/* ホームメニュータイル */
+.home-grid {
+  width: 312px;
+  height: 184px;
+}
+.app-tile {
+  float: left;
+  width: 74px;
+  height: 58px;
+  margin: 1px 2px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  text-align: center;
+  padding: 3px 1px;
+  overflow: hidden;
+}
+.app-tile:active {
+  background: var(--btn-act);
+}
+.app-icon {
+  display: block;
+  width: 26px;
+  height: 26px;
+  line-height: 26px;
+  margin: 0 auto 2px auto;
+  border-radius: 5px;
+  color: #fff;
+  font-weight: bold;
+  font-size: 12px;
+}
+.app-name {
+  display: block;
+  font-size: 9px;
+  line-height: 1.1;
+  height: 20px;
+  overflow: hidden;
+}
+.home-pager {
+  clear: both;
+  height: 24px;
+  text-align: center;
+  padding-top: 2px;
+}
+
+/* 個別アプリ用レイアウト補助 */
+.calc-grid td {
+  width: 25%;
+  height: 28px;
+  text-align: center;
+  font-weight: bold;
+  font-size: 12px;
+  background: var(--btn-bg);
+  cursor: pointer;
+}
+.calc-grid td:active {
+  background: var(--btn-act);
+}
+.pixel-cell {
+  width: 12px;
+  height: 12px;
+  border: 1px solid #888;
+  padding: 0;
+}
+.ms-cell {
+  width: 22px;
+  height: 22px;
+  text-align: center;
+  font-weight: bold;
+  font-size: 11px;
+  padding: 0;
+  background: var(--btn-bg);
+}
+.ms-open {
+  background: var(--bg-card);
+}
+.p15-cell {
+  width: 48px;
+  height: 46px;
+  text-align: center;
+  font-weight: bold;
+  font-size: 16px;
+  background: var(--accent);
+  color: #fff;
+}
+.p15-empty {
+  background: var(--bg-bot);
+}
+.lo-cell {
+  width: 38px;
+  height: 36px;
+  text-align: center;
+  font-size: 14px;
+}
+.lo-on {
+  background: #f6e05e;
+  color: #744210;
+}
+.lo-off {
+  background: #2d3748;
+  color: #718096;
+}
+</style>
+</head>
+<body>
+<div id="os-container" class="theme-light">
+  <!-- 上画面 (320x240) -->
+  <div id="top-screen">
+    <div class="top-header">
+      <span id="top-app-label">3DS SYSTEM MENU</span>
+      <span class="top-header-right" id="top-clock-mini">--:-- | [BAT:||||]</span>
+    </div>
+    <div class="top-body" id="top-body"></div>
+  </div>
+
+  <!-- 下画面 (320x240) -->
+  <div id="bottom-screen">
+    <div id="status-bar">
+      <button type="button" id="btn-theme" onclick="OS.toggleTheme()">DARK</button>
+      <span id="status-title">HOME MENU</span>
+      <button type="button" id="btn-home" onclick="OS.goHome()">[HOME]</button>
+    </div>
+    <div id="bottom-body"></div>
+  </div>
+</div>
+
+<script>
+/* ==========================================================================
+   3DS Dual-Screen OS Core (Strict ES5 / Zero External Dependencies)
+   ========================================================================== */
+var OS = {
+  currentApp: 'home',
+  homePage: 0,
+  theme: 'light',
+  timers: [],
+  data: {
+    bookmarks: [
+      { title: 'Google 検索', url: 'https://www.google.com/', desc: '軽量テキスト検索。調べ物に最適。' },
+      { title: 'Wikipedia (日本語)', url: 'https://ja.m.wikipedia.org/', desc: 'モバイル版百科事典。3DSでも高速表示。' },
+      { title: '気象庁 天気予報', url: 'https://www.jma.go.jp/bosai/forecast/', desc: '公式防災・気象情報ページ。' },
+      { title: '青空文庫 (テキスト版)', url: 'https://www.aozora.gr.jp/', desc: '名作小説を軽量HTMLで読書可能。' }
+    ],
+    memos: ['', '', '', '', ''],
+    scores: {
+      msBest: null,
+      p15Best: null,
+      loCleared: 0,
+      flappyBest: 0
+    },
+    scoreboard: [
+      { name: 'P1', score: 0 },
+      { name: 'P2', score: 0 },
+      { name: 'P3', score: 0 },
+      { name: 'P4', score: 0 }
+    ]
+  },
+
+  apps: [
+    { id: 'browser', name: 'クイック\nブラウザ', icon: 'WEB', color: '#3182ce' },
+    { id: 'memo', name: '高機能\nメモ帳', icon: 'MEM', color: '#dd6b20' },
+    { id: 'calc', name: '多機能\n電卓&税', icon: 'CAL', color: '#38a169' },
+    { id: 'timer', name: 'アナログ\n&タイマー', icon: 'CLK', color: '#d53f8c' },
+    { id: 'pixel', name: 'ドット絵\nエディタ', icon: 'DOT', color: '#805ad5' },
+    { id: 'conv', name: '単位&\n進数変換', icon: 'CNV', color: '#319795' },
+    { id: 'dice', name: 'サイコロ\nルーレット', icon: 'DIC', color: '#e53e3e' },
+    { id: 'color', name: 'カラー配色\nシミュ', icon: 'RGB', color: '#ed64a6' },
+    { id: 'score', name: 'マルチ\nスコア', icon: 'SCR', color: '#d69e2e' },
+    { id: 'flappy', name: 'フラッピー\nバード', icon: 'FLY', color: '#3182ce' },
+    { id: 'mine', name: 'マイン\nスイーパ', icon: 'MIN', color: '#4a5568' },
+    { id: 'p15', name: 'スライド\nパズル15', icon: '15P', color: '#2f855a' },
+    { id: 'lights', name: 'ライツ\nアウト', icon: 'LGT', color: '#b7791f' },
+    { id: 'backup', name: 'セーブ\nデータ管理', icon: 'SYS', color: '#718096' }
+  ],
+
+  init: function() {
+    this.loadStorage();
+    this.applyTheme();
+    this.updateClock();
+    setInterval(function() { OS.updateClock(); }, 1000);
+    this.goHome();
+  },
+
+  loadStorage: function() {
+    try {
+      var raw = localStorage.getItem('3ds_os_portal_v2');
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed.theme) this.theme = parsed.theme;
+        if (parsed.bookmarks) this.data.bookmarks = parsed.bookmarks;
+        if (parsed.memos) this.data.memos = parsed.memos;
+        if (parsed.scores) {
+          if (parsed.scores.msBest !== undefined) this.data.scores.msBest = parsed.scores.msBest;
+          if (parsed.scores.p15Best !== undefined) this.data.scores.p15Best = parsed.scores.p15Best;
+          if (parsed.scores.loCleared !== undefined) this.data.scores.loCleared = parsed.scores.loCleared;
+          if (parsed.scores.flappyBest !== undefined) this.data.scores.flappyBest = parsed.scores.flappyBest;
+        }
+        if (parsed.scoreboard) this.data.scoreboard = parsed.scoreboard;
+      }
+    } catch (e) {}
+  },
+
+  saveStorage: function() {
+    try {
+      var payload = {
+        theme: this.theme,
+        bookmarks: this.data.bookmarks,
+        memos: this.data.memos,
+        scores: this.data.scores,
+        scoreboard: this.data.scoreboard
+      };
+      localStorage.setItem('3ds_os_portal_v2', JSON.stringify(payload));
+    } catch (e) {}
+  },
+
+  toggleTheme: function() {
+    this.theme = (this.theme === 'light') ? 'dark' : 'light';
+    this.applyTheme();
+    this.saveStorage();
+  },
+
+  applyTheme: function() {
+    var el = document.getElementById('os-container');
+    var btn = document.getElementById('btn-theme');
+    if (this.theme === 'dark') {
+      el.className = 'theme-dark';
+      btn.innerHTML = 'LIGHT';
+    } else {
+      el.className = 'theme-light';
+      btn.innerHTML = 'DARK';
+    }
+  },
+
+  registerTimer: function(id) {
+    this.timers.push(id);
+  },
+
+  clearAllTimers: function() {
+    for (var i = 0; i < this.timers.length; i++) {
+      clearInterval(this.timers[i]);
+    }
+    this.timers = [];
+  },
+
+  updateClock: function() {
+    var now = new Date();
+    var h = this.pad2(now.getHours());
+    var m = this.pad2(now.getMinutes());
+    var s = this.pad2(now.getSeconds());
+    var mini = document.getElementById('top-clock-mini');
+    if (mini) {
+      mini.innerHTML = h + ':' + m + ':' + s + ' [BAT:||||]';
+    }
+    if (this.currentApp === 'home') {
+      var bigTime = document.getElementById('home-big-time');
+      if (bigTime) {
+        bigTime.innerHTML = h + ':' + m + '<span style="font-size:14px;">:' + s + '</span>';
+      }
+    }
+  },
+
+  pad2: function(n) {
+    return (n < 10 ? '0' : '') + n;
+  },
+
+  esc: function(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  },
+
+  goHome: function() {
+    this.clearAllTimers();
+    this.currentApp = 'home';
+    document.getElementById('top-app-label').innerHTML = '3DS SYSTEM MENU';
+    document.getElementById('status-title').innerHTML = 'HOME MENU (PAGE ' + (this.homePage + 1) + '/2)';
+    this.renderHomeTop();
+    this.renderHomeBottom();
+  },
+
+  renderHomeTop: function() {
+    var now = new Date();
+    var days = ['日', '月', '火', '水', '木', '金', '土'];
+    var dateStr = now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日 (' + days[now.getDay()] + ')';
+    var h = this.pad2(now.getHours());
+    var m = this.pad2(now.getMinutes());
+    var s = this.pad2(now.getSeconds());
+
+    var tips = [
+      '下画面のアイコンをタッチしてアプリを起動！',
+      '新搭載：アナログ時計＆フラッピーバード！',
+      'セーブデータはブラウザ内に自動保存されます。',
+      '右上ボタンでダーク/ライトテーマ切替可能。',
+      '全14種のツール＆ミニゲームを搭載！'
+    ];
+    var tip = tips[now.getDate() % tips.length];
+
+    var msText = (this.data.scores.msBest !== null) ? (this.data.scores.msBest + '秒') : '未クリア';
+    var p15Text = (this.data.scores.p15Best !== null) ? (this.data.scores.p15Best + '手') : '未クリア';
+    var flappyText = this.data.scores.flappyBest + ' pts';
+
+    var html = '';
+    html += '<div class="card" style="text-align:center; padding:6px;">';
+    html += '<div style="font-size:11px; color:var(--fg-sub);">' + dateStr + '</div>';
+    html += '<div id="home-big-time" style="font-size:28px; font-weight:bold; letter-spacing:1px; margin:2px 0;">' + h + ':' + m + '<span style="font-size:14px;">:' + s + '</span></div>';
+    html += '<div style="font-size:10px; background:var(--btn-bg); padding:2px 4px; border-radius:3px;">★ ' + tip + '</div>';
+    html += '</div>';
+
+    html += '<div class="card" style="padding:4px;">';
+    html += '<div style="font-weight:bold; font-size:10px; margin-bottom:3px; border-bottom:1px solid var(--border);">■ ミニゲーム ハイスコア総覧</div>';
+    html += '<table>';
+    html += '<tr><th>フラッピーバード</th><td>最高: <b>' + flappyText + '</b></td></tr>';
+    html += '<tr><th>マインスイーパー</th><td>最短: <b>' + msText + '</b></td></tr>';
+    html += '<tr><th>スライドパズル15</th><td>最少: <b>' + p15Text + '</b></td></tr>';
+    html += '</table>';
+    html += '</div>';
+
+    html += '<div style="font-size:9px; color:var(--fg-sub); text-align:center;">3DS Dual-Screen OS Portal v2.0 | ES5 Engine</div>';
+    document.getElementById('top-body').innerHTML = html;
+  },
+
+  renderHomeBottom: function() {
+    var start = this.homePage * 12;
+    var end = Math.min(start + 12, this.apps.length);
+    var html = '<div class="home-grid">';
+    for (var i = start; i < end; i++) {
+      var app = this.apps[i];
+      var nameHtml = app.name.replace('\n', '<br>');
+      html += '<div class="app-tile" onclick="OS.launchApp(\'' + app.id + '\')">';
+      html += '<span class="app-icon" style="background:' + app.color + ';">' + app.icon + '</span>';
+      html += '<span class="app-name">' + nameHtml + '</span>';
+      html += '</div>';
+    }
+    html += '</div>';
+    html += '<div class="home-pager">';
+    html += '<button type="button" class="btn btn-sm" onclick="OS.setHomePage(0)"' + (this.homePage === 0 ? ' disabled' : '') + '>◀ ページ1 (1-12)</button> ';
+    html += '<span style="font-size:10px; font-weight:bold;"> ' + (this.homePage + 1) + ' / 2 </span> ';
+    html += '<button type="button" class="btn btn-sm" onclick="OS.setHomePage(1)"' + (this.homePage === 1 ? ' disabled' : '') + '>ページ2 (13-14) ▶</button>';
+    html += '</div>';
+    document.getElementById('bottom-body').innerHTML = html;
+  },
+
+  setHomePage: function(p) {
+    this.homePage = p;
+    document.getElementById('status-title').innerHTML = 'HOME MENU (PAGE ' + (this.homePage + 1) + '/2)';
+    this.renderHomeBottom();
+  },
+
+  launchApp: function(id) {
+    this.clearAllTimers();
+    this.currentApp = id;
+    var title = id.toUpperCase();
+    for (var i = 0; i < this.apps.length; i++) {
+      if (this.apps[i].id === id) {
+        title = this.apps[i].name.replace('\n', '');
+        break;
+      }
+    }
+    document.getElementById('top-app-label').innerHTML = title;
+    document.getElementById('status-title').innerHTML = title;
+
+    if (id === 'browser') AppBrowser.init();
+    else if (id === 'memo') AppMemo.init();
+    else if (id === 'calc') AppCalc.init();
+    else if (id === 'timer') AppTimer.init();
+    else if (id === 'pixel') AppPixel.init();
+    else if (id === 'conv') AppConv.init();
+    else if (id === 'dice') AppDice.init();
+    else if (id === 'color') AppColor.init();
+    else if (id === 'score') AppScore.init();
+    else if (id === 'flappy') AppFlappy.init();
+    else if (id === 'mine') AppMine.init();
+    else if (id === 'p15') AppP15.init();
+    else if (id === 'lights') AppLights.init();
+    else if (id === 'backup') AppBackup.init();
+  }
+};
+
+/* ==========================================================================
+   1. 3DS専用クイックブラウザ＆ブックマークランチャー
+   ========================================================================== */
+var AppBrowser = {
+  selectedIdx: 0,
+  mode: 'list',
+  init: function() {
+    this.mode = 'list';
+    this.selectedIdx = 0;
+    this.render();
+  },
+  render: function() {
+    var bms = OS.data.bookmarks;
+    if (this.selectedIdx >= bms.length) this.selectedIdx = Math.max(0, bms.length - 1);
+    var cur = bms[this.selectedIdx];
+
+    var top = '<div class="card">';
+    top += '<div style="font-weight:bold; color:var(--accent); margin-bottom:2px;">■ 選択中ブックマーク詳細</div>';
+    if (cur) {
+      top += '<div style="font-size:12px; font-weight:bold;">' + OS.esc(cur.title) + '</div>';
+      top += '<div style="font-size:9px; color:var(--fg-sub); word-break:break-all; margin:2px 0;">URL: ' + OS.esc(cur.url) + '</div>';
+      top += '<div style="font-size:10px; background:var(--btn-bg); padding:3px; border-radius:3px;">' + OS.esc(cur.desc || 'ユーザー登録ブックマーク') + '</div>';
+    } else {
+      top += '<div>ブックマークがありません。新規追加してください。</div>';
+    }
+    top += '</div>';
+    top += '<div class="card" style="font-size:10px;">';
+    top += '<div style="font-weight:bold; margin-bottom:2px;">★ 3DSブラウザ快適閲覧のコツ</div>';
+    top += '・外部リンクは同一タブ(target="_self")で確実に開きます。<br>';
+    top += '・重いPC向けサイトはGoogle検索経由やモバイル版(m.)が快適です。<br>';
+    top += '・戻る時は3DS本体のLボタン/下画面の戻るアイコンを使用します。';
+    top += '</div>';
+    document.getElementById('top-body').innerHTML = top;
+
+    var bot = '';
+    if (this.mode === 'list') {
+      bot += '<div style="margin-bottom:3px;">';
+      bot += '<input type="text" id="qb-search" placeholder="Google検索ワード..." style="width:205px;"> ';
+      bot += '<button type="button" class="btn btn-accent btn-sm" onclick="AppBrowser.doSearch()">検索</button> ';
+      bot += '<button type="button" class="btn btn-sm" onclick="AppBrowser.setMode(\'add\')">+登録</button>';
+      bot += '</div>';
+
+      bot += '<div style="height:152px; overflow-y:auto; border:1px solid var(--border); background:var(--bg-card); padding:2px;">';
+      for (var i = 0; i < bms.length; i++) {
+        var bg = (i === this.selectedIdx) ? 'background:var(--btn-bg); font-weight:bold;' : '';
+        bot += '<div style="padding:3px; border-bottom:1px solid var(--border); ' + bg + '" onclick="AppBrowser.select(' + i + ')">';
+        bot += '<span style="display:inline-block; width:165px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;">' + (i + 1) + '. ' + OS.esc(bms[i].title) + '</span>';
+        bot += '<span style="float:right;">';
+        bot += '<button type="button" class="btn btn-sm" onclick="AppBrowser.move(' + i + ',-1);event.stopPropagation();">↑</button>';
+        bot += '<button type="button" class="btn btn-sm" onclick="AppBrowser.move(' + i + ',1);event.stopPropagation();">↓</button>';
+        bot += '<button type="button" class="btn btn-danger btn-sm" onclick="AppBrowser.del(' + i + ');event.stopPropagation();">×</button>';
+        bot += '</span></div>';
+      }
+      bot += '</div>';
+
+      bot += '<div style="margin-top:4px; text-align:center;">';
+      if (cur) {
+        bot += '<a href="' + OS.esc(cur.url) + '" target="_self" class="btn btn-accent" style="width:100%; text-decoration:none; font-weight:bold;">▶ このサイトを開く (' + OS.esc(cur.title) + ')</a>';
+      }
+      bot += '</div>';
+    } else {
+      bot += '<div class="card">';
+      bot += '<div style="font-weight:bold; margin-bottom:4px;">新規ブックマーク登録</div>';
+      bot += 'タイトル:<br><input type="text" id="bm-new-title" style="width:100%; margin-bottom:4px;" placeholder="例: ニュースサイト"><br>';
+      bot += 'URL (https://...):<br><input type="text" id="bm-new-url" style="width:100%; margin-bottom:4px;" value="https://"><br>';
+      bot += 'メモ(任意):<br><input type="text" id="bm-new-desc" style="width:100%; margin-bottom:6px;"><br>';
+      bot += '<button type="button" class="btn btn-accent" onclick="AppBrowser.add()">保存する</button> ';
+      bot += '<button type="button" class="btn" onclick="AppBrowser.setMode(\'list\')">キャンセル</button>';
+      bot += '</div>';
+    }
+    document.getElementById('bottom-body').innerHTML = bot;
+  },
+  select: function(idx) {
+    this.selectedIdx = idx;
+    this.render();
+  },
+  setMode: function(m) {
+    this.mode = m;
+    this.render();
+  },
+  doSearch: function() {
+    var q = document.getElementById('qb-search').value;
+    if (!q) return;
+    window.location.href = 'https://www.google.com/search?q=' + encodeURIComponent(q);
+  },
+  add: function() {
+    var t = document.getElementById('bm-new-title').value;
+    var u = document.getElementById('bm-new-url').value;
+    var d = document.getElementById('bm-new-desc').value;
+    if (!t || !u) return;
+    OS.data.bookmarks.push({ title: t, url: u, desc: d });
+    OS.saveStorage();
+    this.selectedIdx = OS.data.bookmarks.length - 1;
+    this.mode = 'list';
+    this.render();
+  },
+  del: function(idx) {
+    OS.data.bookmarks.splice(idx, 1);
+    OS.saveStorage();
+    this.render();
+  },
+  move: function(idx, dir) {
+    var target = idx + dir;
+    if (target < 0 || target >= OS.data.bookmarks.length) return;
+    var tmp = OS.data.bookmarks[idx];
+    OS.data.bookmarks[idx] = OS.data.bookmarks[target];
+    OS.data.bookmarks[target] = tmp;
+    this.selectedIdx = target;
+    OS.saveStorage();
+    this.render();
+  }
+};
+
+/* ==========================================================================
+   2. 高機能メモ帳
+   ========================================================================== */
+var AppMemo = {
+  slot: 0,
+  init: function() {
+    this.render();
+  },
+  render: function() {
+    var txt = OS.data.memos[this.slot] || '';
+    var chars = txt.length;
+    var lines = txt ? txt.split('\n').length : 0;
+
+    var top = '<div class="card" style="height:206px; overflow-y:auto;">';
+    top += '<div style="font-size:10px; font-weight:bold; border-bottom:1px solid var(--border); padding-bottom:2px; margin-bottom:4px;">';
+    top += 'SLOT ' + (this.slot + 1) + ' プレビュー <span style="float:right; font-weight:normal;">' + chars + '文字 / ' + lines + '行</span>';
+    top += '</div>';
+    top += '<div style="white-space:pre-wrap; word-break:break-all; font-size:11px;">' + (txt ? OS.esc(txt) : '<span style="color:var(--fg-sub);">(空白のメモ)</span>') + '</div>';
+    top += '</div>';
+    document.getElementById('top-body').innerHTML = top;
+
+    var bot = '<div style="margin-bottom:3px;">';
+    for (var i = 0; i < 5; i++) {
+      var cls = (i === this.slot) ? 'btn btn-accent btn-sm' : 'btn btn-sm';
+      bot += '<button type="button" class="' + cls + '" onclick="AppMemo.setSlot(' + i + ')">M' + (i + 1) + '</button> ';
+    }
+    bot += '<button type="button" class="btn btn-danger btn-sm" style="float:right;" onclick="AppMemo.clearSlot()">消去</button>';
+    bot += '</div>';
+
+    bot += '<textarea id="memo-input" style="width:100%; height:148px; resize:none;" oninput="AppMemo.onInput()">' + OS.esc(txt) + '</textarea>';
+
+    bot += '<div style="margin-top:3px;">';
+    bot += '<button type="button" class="btn btn-sm" onclick="AppMemo.insertStamp(\'date\')">+日付</button> ';
+    bot += '<button type="button" class="btn btn-sm" onclick="AppMemo.insertStamp(\'todo\')">+□タスク</button> ';
+    bot += '<button type="button" class="btn btn-sm" onclick="AppMemo.insertStamp(\'line\')">+区切線</button> ';
+    bot += '<button type="button" class="btn btn-accent btn-sm" style="float:right;" onclick="AppMemo.save()">手動保存</button>';
+    bot += '</div>';
+    document.getElementById('bottom-body').innerHTML = bot;
+  },
+  setSlot: function(s) {
+    this.save();
+    this.slot = s;
+    this.render();
+  },
+  onInput: function() {
+    var el = document.getElementById('memo-input');
+    if (el) {
+      OS.data.memos[this.slot] = el.value;
+      OS.saveStorage();
+      var txt = el.value;
+      var chars = txt.length;
+      var lines = txt ? txt.split('\n').length : 0;
+      var top = '<div class="card" style="height:206px; overflow-y:auto;">';
+      top += '<div style="font-size:10px; font-weight:bold; border-bottom:1px solid var(--border); padding-bottom:2px; margin-bottom:4px;">';
+      top += 'SLOT ' + (this.slot + 1) + ' プレビュー <span style="float:right; font-weight:normal;">' + chars + '文字 / ' + lines + '行</span>';
+      top += '</div>';
+      top += '<div style="white-space:pre-wrap; word-break:break-all; font-size:11px;">' + (txt ? OS.esc(txt) : '<span style="color:var(--fg-sub);">(空白のメモ)</span>') + '</div>';
+      top += '</div>';
+      document.getElementById('top-body').innerHTML = top;
+    }
+  },
+  save: function() {
+    var el = document.getElementById('memo-input');
+    if (el) {
+      OS.data.memos[this.slot] = el.value;
+      OS.saveStorage();
+    }
+  },
+  clearSlot: function() {
+    OS.data.memos[this.slot] = '';
+    OS.saveStorage();
+    this.render();
+  },
+  insertStamp: function(type) {
+    var el = document.getElementById('memo-input');
+    if (!el) return;
+    var add = '';
+    if (type === 'date') {
+      var d = new Date();
+      add = '[' + d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + '] ';
+    } else if (type === 'todo') {
+      add = '\n□ ';
+    } else if (type === 'line') {
+      add = '\n----------------\n';
+    }
+    el.value += add;
+    this.onInput();
+  }
+};
+
+/* ==========================================================================
+   3. 多機能電卓＆税計算
+   ========================================================================== */
+var AppCalc = {
+  expr: '',
+  current: '0',
+  history: [],
+  init: function() {
+    this.render();
+  },
+  render: function() {
+    var top = '<div class="card" style="height:122px; overflow:hidden;">';
+    top += '<div style="font-size:10px; font-weight:bold; border-bottom:1px solid var(--border); margin-bottom:2px;">■ 計算履歴レシート (直近5件)</div>';
+    if (this.history.length === 0) {
+      top += '<div style="color:var(--fg-sub); font-size:10px; padding:4px;">計算履歴はありません</div>';
+    } else {
+      for (var i = 0; i < this.history.length; i++) {
+        top += '<div style="font-size:10px; border-bottom:1px dashed var(--border); padding:1px 0; overflow:hidden; white-space:nowrap;">' + OS.esc(this.history[i]) + '</div>';
+      }
+    }
+    top += '</div>';
+
+    top += '<div class="card" style="text-align:right; padding:4px 6px;">';
+    top += '<div style="font-size:11px; color:var(--fg-sub); height:16px; overflow:hidden;">' + OS.esc(this.expr || ' ') + '</div>';
+    top += '<div style="font-size:22px; font-weight:bold; overflow:hidden;">' + OS.esc(this.current) + '</div>';
+    top += '</div>';
+    document.getElementById('top-body').innerHTML = top;
+
+    var keys = [
+      ['7', '8', '9', '/'],
+      ['4', '5', '6', '*'],
+      ['1', '2', '3', '-'],
+      ['0', '00', '.', '+']
+    ];
+    var bot = '<div style="margin-bottom:3px;">';
+    bot += '<button type="button" class="btn btn-sm" onclick="AppCalc.tax(1.10, \'税込10%\')">+税10%</button> ';
+    bot += '<button type="button" class="btn btn-sm" onclick="AppCalc.tax(1.08, \'税込8%\')">+税8%</button> ';
+    bot += '<button type="button" class="btn btn-sm" onclick="AppCalc.taxOut(1.10, \'税抜10%\')">抜10%</button> ';
+    bot += '<button type="button" class="btn btn-sm" onclick="AppCalc.taxOut(1.08, \'税抜8%\')">抜8%</button> ';
+    bot += '<button type="button" class="btn btn-danger btn-sm" style="float:right;" onclick="AppCalc.clear()">AC</button>';
+    bot += '</div>';
+
+    bot += '<table class="calc-grid">';
+    for (var r = 0; r < 4; r++) {
+      bot += '<tr>';
+      for (var c = 0; c < 4; c++) {
+        var k = keys[r][c];
+        bot += '<td onclick="AppCalc.press(\'' + k + '\')">' + k + '</td>';
+      }
+      bot += '</tr>';
+    }
+    bot += '<tr>';
+    bot += '<td onclick="AppCalc.backspace()">BS</td>';
+    bot += '<td onclick="AppCalc.clearHistory()">履歴消</td>';
+    bot += '<td colspan="2" style="background:var(--accent); color:#fff;" onclick="AppCalc.equal()">＝</td>';
+    bot += '</tr>';
+    bot += '</table>';
+    document.getElementById('bottom-body').innerHTML = bot;
+  },
+  press: function(k) {
+    if (k === '+' || k === '-' || k === '*' || k === '/') {
+      this.expr += this.current + k;
+      this.current = '0';
+    } else if (k === '.') {
+      if (this.current.indexOf('.') === -1) this.current += '.';
+    } else {
+      if (this.current === '0') {
+        this.current = (k === '00') ? '0' : k;
+      } else {
+        if (this.current.length < 14) this.current += k;
+      }
+    }
+    this.render();
+  },
+  clear: function() {
+    this.expr = '';
+    this.current = '0';
+    this.render();
+  },
+  backspace: function() {
+    if (this.current.length > 1) {
+      this.current = this.current.slice(0, -1);
+    } else {
+      this.current = '0';
+    }
+    this.render();
+  },
+  clearHistory: function() {
+    this.history = [];
+    this.render();
+  },
+  addHistory: function(line) {
+    this.history.unshift(line);
+    if (this.history.length > 5) this.history.pop();
+  },
+  equal: function() {
+    var full = this.expr + this.current;
+    if (!/^[0-9+\-*/.]+$/.test(full)) return;
+    try {
+      var res = Function('return (' + full + ')')();
+      if (!isFinite(res)) res = 'Error';
+      else res = String(Math.round(res * 1000000) / 1000000);
+      this.addHistory(full + ' = ' + res);
+      this.expr = '';
+      this.current = res;
+    } catch (e) {
+      this.current = 'Error';
+      this.expr = '';
+    }
+    this.render();
+  },
+  tax: function(rate, label) {
+    var v = parseFloat(this.current);
+    if (isNaN(v)) return;
+    var res = Math.floor(v * rate);
+    this.addHistory(v + ' (' + label + ') = ' + res);
+    this.current = String(res);
+    this.expr = '';
+    this.render();
+  },
+  taxOut: function(rate, label) {
+    var v = parseFloat(this.current);
+    if (isNaN(v)) return;
+    var res = Math.round(v / rate);
+    this.addHistory(v + ' (' + label + ') = ' + res);
+    this.current = String(res);
+    this.expr = '';
+    this.render();
+  }
+};
+
+/* ==========================================================================
+   4. アナログ時計＆タイマー＆ストップウォッチ
+   ========================================================================== */
+var AppTimer = {
+  mode: 'clock', // clock | timer | sw
+  running: false,
+  remainSec: 180,
+  swMs: 0,
+  lastTick: 0,
+  laps: [],
+  init: function() {
+    this.running = false;
+    this.render();
+    var self = this;
+    var id = setInterval(function() {
+      if (self.mode === 'clock') {
+        self.renderClockFace();
+      }
+    }, 1000);
+    OS.registerTimer(id);
+  },
+  formatTime: function(sec) {
+    var m = Math.floor(sec / 60);
+    var s = sec % 60;
+    return OS.pad2(m) + ':' + OS.pad2(s);
+  },
+  formatSw: function(ms) {
+    var totalSec = Math.floor(ms / 1000);
+    var m = Math.floor(totalSec / 60);
+    var s = totalSec % 60;
+    var cs = Math.floor((ms % 1000) / 10);
+    return OS.pad2(m) + ':' + OS.pad2(s) + '.' + OS.pad2(cs);
+  },
+  render: function() {
+    var top = '';
+    if (this.mode === 'clock') {
+      top += '<div class="card" style="text-align:center; padding:4px;">';
+      top += '<div style="font-size:10px; font-weight:bold; color:var(--accent); margin-bottom:2px;">■ アナログ＆デジタル時計</div>';
+      top += '<canvas id="analog-clock" width="140" height="140" style="background:var(--bg-card); border-radius:50%; border:2px solid var(--border);"></canvas>';
+      top += '<div id="digital-clock-sub" style="font-size:14px; font-weight:bold; margin-top:2px;">--:--:--</div>';
+      top += '</div>';
+    } else {
+      var disp = (this.mode === 'timer') ? this.formatTime(this.remainSec) : this.formatSw(this.swMs);
+      var sub = (this.mode === 'timer') ? (this.remainSec === 0 ? 'TIME UP!!' : 'COUNTDOWN TIMER') : 'STOPWATCH';
+      top += '<div class="card" style="text-align:center; padding:8px;">';
+      top += '<div style="font-size:10px; font-weight:bold; color:var(--accent);">' + sub + '</div>';
+      top += '<div id="tmr-big" style="font-size:34px; font-weight:bold; margin:4px 0; font-family:monospace;">' + disp + '</div>';
+      top += '</div>';
+
+      top += '<div class="card" style="height:90px; overflow-y:auto;">';
+      top += '<div style="font-size:10px; font-weight:bold; border-bottom:1px solid var(--border); margin-bottom:2px;">■ ラップタイム / ログ</div>';
+      if (this.laps.length === 0) {
+        top += '<div style="color:var(--fg-sub); font-size:10px;">記録なし</div>';
+      } else {
+        for (var i = 0; i < this.laps.length; i++) {
+          top += '<div style="font-size:10px; border-bottom:1px dashed var(--border);">LAP ' + (this.laps.length - i) + ': <b>' + this.laps[i] + '</b></div>';
+        }
+      }
+      top += '</div>';
+    }
+    document.getElementById('top-body').innerHTML = top;
+    if (this.mode === 'clock') this.renderClockFace();
+
+    var bot = '<div style="margin-bottom:6px; text-align:center;">';
+    bot += '<button type="button" class="btn btn-sm ' + (this.mode === 'clock' ? 'btn-accent' : '') + '" onclick="AppTimer.setMode(\'clock\')">時計</button> ';
+    bot += '<button type="button" class="btn btn-sm ' + (this.mode === 'timer' ? 'btn-accent' : '') + '" onclick="AppTimer.setMode(\'timer\')">タイマー</button> ';
+    bot += '<button type="button" class="btn btn-sm ' + (this.mode === 'sw' ? 'btn-accent' : '') + '" onclick="AppTimer.setMode(\'sw\')">ストップウォッチ</button>';
+    bot += '</div>';
+
+    if (this.mode === 'clock') {
+      bot += '<div class="card" style="text-align:center; padding:12px;">';
+      bot += '<div style="font-size:11px; font-weight:bold; margin-bottom:6px;">3DS リアルタイムクロック</div>';
+      bot += '<div style="font-size:10px; color:var(--fg-sub);">上画面にアナログ文字盤とデジタル時刻を同期表示しています。</div>';
+      bot += '</div>';
+    } else if (this.mode === 'timer') {
+      bot += '<div class="card" style="text-align:center; margin-bottom:6px;">';
+      bot += '<button type="button" class="btn btn-sm" onclick="AppTimer.setPreset(60)">1分</button> ';
+      bot += '<button type="button" class="btn btn-sm" onclick="AppTimer.setPreset(180)">3分</button> ';
+      bot += '<button type="button" class="btn btn-sm" onclick="AppTimer.setPreset(300)">5分</button> ';
+      bot += '<button type="button" class="btn btn-sm" onclick="AppTimer.setPreset(600)">10分</button> ';
+      bot += '<button type="button" class="btn btn-sm" onclick="AppTimer.addSec(10)">+10秒</button>';
+      bot += '</div>';
+      bot += '<div style="text-align:center;">';
+      if (!this.running) {
+        bot += '<button type="button" class="btn btn-accent" style="width:46%; height:32px; font-weight:bold;" onclick="AppTimer.start()">▶ START</button> ';
+      } else {
+        bot += '<button type="button" class="btn btn-danger" style="width:46%; height:32px; font-weight:bold;" onclick="AppTimer.stop()">■ STOP</button> ';
+      }
+      bot += '<button type="button" class="btn" style="width:46%; height:32px;" onclick="AppTimer.reset()">RESET</button>';
+      bot += '</div>';
+    } else {
+      bot += '<div class="card" style="text-align:center; margin-bottom:6px;">';
+      bot += '<button type="button" class="btn" style="width:80%;" onclick="AppTimer.lap()">ラップ記録 (LAP)</button>';
+      bot += '</div>';
+      bot += '<div style="text-align:center;">';
+      if (!this.running) {
+        bot += '<button type="button" class="btn btn-accent" style="width:46%; height:32px; font-weight:bold;" onclick="AppTimer.start()">▶ START</button> ';
+      } else {
+        bot += '<button type="button" class="btn btn-danger" style="width:46%; height:32px; font-weight:bold;" onclick="AppTimer.stop()">■ STOP</button> ';
+      }
+      bot += '<button type="button" class="btn" style="width:46%; height:32px;" onclick="AppTimer.reset()">RESET</button>';
+      bot += '</div>';
+    }
+    document.getElementById('bottom-body').innerHTML = bot;
+  },
+  renderClockFace: function() {
+    var canvas = document.getElementById('analog-clock');
+    var sub = document.getElementById('digital-clock-sub');
+    var now = new Date();
+    var h = now.getHours();
+    var m = now.getMinutes();
+    var s = now.getSeconds();
+    if (sub) sub.innerHTML = OS.pad2(h) + ':' + OS.pad2(m) + ':' + OS.pad2(s);
+
+    if (!canvas || !canvas.getContext) return;
+    var ctx = canvas.getContext('2d');
+    var cx = 70, cy = 70, r = 60;
+    ctx.clearRect(0, 0, 140, 140);
+
+    // 文字盤背景
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = (OS.theme === 'dark') ? '#2d3748' : '#ffffff';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = (OS.theme === 'dark') ? '#4a5568' : '#cbd5e0';
+    ctx.stroke();
+
+    // 目盛り
+    for (var i = 0; i < 12; i++) {
+      var angle = (i * 30) * Math.PI / 180;
+      var x1 = cx + (r - 8) * Math.sin(angle);
+      var y1 = cy - (r - 8) * Math.cos(angle);
+      var x2 = cx + (r - 3) * Math.sin(angle);
+      var y2 = cy - (r - 3) * Math.cos(angle);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.strokeStyle = (OS.theme === 'dark') ? '#a0aec0' : '#4a5568';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // 時針
+    var hAngle = ((h % 12) + m / 60) * 30 * Math.PI / 180;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + 32 * Math.sin(hAngle), cy - 32 * Math.cos(hAngle));
+    ctx.strokeStyle = (OS.theme === 'dark') ? '#f7fafc' : '#1a202c';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // 分針
+    var mAngle = (m + s / 60) * 6 * Math.PI / 180;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + 46 * Math.sin(mAngle), cy - 46 * Math.cos(mAngle));
+    ctx.strokeStyle = (OS.theme === 'dark') ? '#a0aec0' : '#4a5568';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 秒針
+    var sAngle = s * 6 * Math.PI / 180;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + 50 * Math.sin(sAngle), cy - 50 * Math.cos(sAngle));
+    ctx.strokeStyle = '#e53e3e';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // 中心点
+    ctx.beginPath();
+    ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+    ctx.fillStyle = '#e53e3e';
+    ctx.fill();
+  },
+  setMode: function(m) {
+    this.stop();
+    this.mode = m;
+    this.render();
+  },
+  setPreset: function(sec) {
+    this.stop();
+    this.remainSec = sec;
+    this.render();
+  },
+  addSec: function(sec) {
+    this.remainSec += sec;
+    this.render();
+  },
+  start: function() {
+    if (this.running) return;
+    this.running = true;
+    this.lastTick = (new Date()).getTime();
+    var self = this;
+    var id = setInterval(function() {
+      var now = (new Date()).getTime();
+      var diff = now - self.lastTick;
+      self.lastTick = now;
+      if (self.mode === 'timer') {
+        if (diff >= 1000) {
+          self.remainSec = Math.max(0, self.remainSec - Math.floor(diff / 1000));
+          var el = document.getElementById('tmr-big');
+          if (el) el.innerHTML = self.formatTime(self.remainSec);
+          if (self.remainSec === 0) {
+            self.stop();
+            self.laps.unshift('タイマー終了 (' + (new Date()).toLocaleTimeString() + ')');
+            self.render();
+          }
+        } else {
+          self.lastTick = now - diff;
+        }
+      } else if (self.mode === 'sw') {
+        self.swMs += diff;
+        var el2 = document.getElementById('tmr-big');
+        if (el2) el2.innerHTML = self.formatSw(self.swMs);
+      }
+    }, 100);
+    OS.registerTimer(id);
+    this.render();
+  },
+  stop: function() {
+    this.running = false;
+    OS.clearAllTimers();
+    this.render();
+  },
+  reset: function() {
+    this.stop();
+    if (this.mode === 'timer') this.remainSec = 180;
+    else {
+      this.swMs = 0;
+      this.laps = [];
+    }
+    this.render();
+  },
+  lap: function() {
+    if (this.mode === 'sw') {
+      this.laps.unshift(this.formatSw(this.swMs));
+      this.render();
+    }
+  }
+};
+
+/* ==========================================================================
+   5. ドット絵エディタ (16x16 & 12色パレット)
+   ========================================================================== */
+var AppPixel = {
+  grid: [],
+  palette: [
+    '#000000', '#ffffff', '#e53e3e', '#dd6b20',
+    '#ecc94b', '#38a169', '#319795', '#3182ce',
+    '#805ad5', '#d53f8c', '#a0aec0', '#744210'
+  ],
+  colorIdx: 0,
+  init: function() {
+    if (this.grid.length === 0) {
+      for (var i = 0; i < 256; i++) this.grid.push(1);
+    }
+    this.render();
+  },
+  render: function() {
+    var selHex = this.palette[this.colorIdx];
+    var top = '<div style="float:left; width:145px;">';
+    top += '<div class="card" style="text-align:center;">';
+    top += '<div style="font-size:10px; font-weight:bold; margin-bottom:4px;">原寸大プレビュー (1x / 2x)</div>';
+    top += '<div style="display:inline-block; border:1px solid #000; line-height:0; margin-right:8px;">';
+    for (var r = 0; r < 16; r++) {
+      for (var c = 0; c < 16; c++) {
+        top += '<span style="display:inline-block; width:1px; height:1px; background:' + this.palette[this.grid[r * 16 + c]] + ';"></span>';
+      }
+      top += '<br>';
+    }
+    top += '</div>';
+    top += '<div style="display:inline-block; border:1px solid #000; line-height:0;">';
+    for (var r2 = 0; r2 < 16; r2++) {
+      for (var c2 = 0; c2 < 16; c2++) {
+        top += '<span style="display:inline-block; width:3px; height:3px; background:' + this.palette[this.grid[r2 * 16 + c2]] + ';"></span>';
+      }
+      top += '<br>';
+    }
+    top += '</div>';
+    top += '</div></div>';
+
+    top += '<div style="float:right; width:160px;">';
+    top += '<div class="card">';
+    top += '<div style="font-size:10px; font-weight:bold;">選択カラーコード</div>';
+    top += '<div style="height:28px; background:' + selHex + '; border:1px solid #000; margin:4px 0;"></div>';
+    top += '<div style="font-size:13px; font-weight:bold; text-align:center;">' + selHex.toUpperCase() + '</div>';
+    top += '</div>';
+    top += '<div class="card" style="font-size:9px; color:var(--fg-sub);">';
+    top += '下画面の16×16マスをタッチしてドットを打てます。';
+    top += '</div>';
+    top += '</div>';
+    document.getElementById('top-body').innerHTML = top;
+
+    var bot = '<div style="float:left; width:196px;">';
+    bot += '<table style="width:192px; border-collapse:collapse;">';
+    for (var row = 0; row < 16; row++) {
+      bot += '<tr>';
+      for (var col = 0; col < 16; col++) {
+        var idx = row * 16 + col;
+        bot += '<td class="pixel-cell" style="background:' + this.palette[this.grid[idx]] + ';" onclick="AppPixel.paint(' + idx + ')"></td>';
+      }
+      bot += '</tr>';
+    }
+    bot += '</table></div>';
+
+    bot += '<div style="float:right; width:112px;">';
+    bot += '<div style="font-size:10px; font-weight:bold; margin-bottom:2px;">12色パレット</div>';
+    for (var p = 0; p < this.palette.length; p++) {
+      var bdr = (p === this.colorIdx) ? '2px solid #ff0000' : '1px solid #333';
+      bot += '<div onclick="AppPixel.setColor(' + p + ')" style="float:left; width:24px; height:24px; margin:1px; background:' + this.palette[p] + '; border:' + bdr + ';"></div>';
+    }
+    bot += '<div style="clear:both; padding-top:6px;">';
+    bot += '<button type="button" class="btn btn-sm" style="width:100%; margin-bottom:4px;" onclick="AppPixel.fillAll()">全塗りつぶし</button>';
+    bot += '<button type="button" class="btn btn-danger btn-sm" style="width:100%;" onclick="AppPixel.clearAll()">白紙リセット</button>';
+    bot += '</div></div>';
+    document.getElementById('bottom-body').innerHTML = bot;
+  },
+  setColor: function(idx) {
+    this.colorIdx = idx;
+    this.render();
+  },
+  paint: function(idx) {
+    this.grid[idx] = this.colorIdx;
+    this.render();
+  },
+  fillAll: function() {
+    for (var i = 0; i < 256; i++) this.grid[i] = this.colorIdx;
+    this.render();
+  },
+  clearAll: function() {
+    for (var i = 0; i < 256; i++) this.grid[i] = 1;
+    this.render();
+  }
+};
+
+/* ==========================================================================
+   6. 単位＆進数変換ツール
+   ========================================================================== */
+var AppConv = {
+  cat: 'len',
+  valStr: '10',
+  init: function() {
+    this.render();
+  },
+  render: function() {
+    var v = parseFloat(this.valStr);
+    if (isNaN(v)) v = 0;
+
+    var top = '<div class="card">';
+    top += '<div style="font-size:10px; color:var(--fg-sub);">入力値</div>';
+    top += '<div style="font-size:20px; font-weight:bold; text-align:right;">' + OS.esc(this.valStr) + '</div>';
+    top += '</div>';
+
+    top += '<div class="card"><table>';
+    if (this.cat === 'len') {
+      top += '<tr><th>センチ (cm)</th><td>' + (v).toFixed(2) + ' cm</td><th>インチ (in)</th><td>' + (v / 2.54).toFixed(3) + ' in</td></tr>';
+      top += '<tr><th>メートル (m)</th><td>' + (v).toFixed(2) + ' m</td><th>フィート (ft)</th><td>' + (v * 3.28084).toFixed(3) + ' ft</td></tr>';
+      top += '<tr><th>インチ→cm</th><td>' + (v * 2.54).toFixed(2) + ' cm</td><th>フィート→m</th><td>' + (v / 3.28084).toFixed(3) + ' m</td></tr>';
+    } else if (this.cat === 'weight') {
+      top += '<tr><th>グラム (g)</th><td>' + (v).toFixed(1) + ' g</td><th>オンス (oz)</th><td>' + (v / 28.3495).toFixed(3) + ' oz</td></tr>';
+      top += '<tr><th>キロ (kg)</th><td>' + (v).toFixed(2) + ' kg</td><th>ポンド (lb)</th><td>' + (v * 2.20462).toFixed(3) + ' lb</td></tr>';
+      top += '<tr><th>オンス→g</th><td>' + (v * 28.3495).toFixed(2) + ' g</td><th>ポンド→kg</th><td>' + (v / 2.20462).toFixed(3) + ' kg</td></tr>';
+    } else if (this.cat === 'temp') {
+      var c2f = (v * 9 / 5) + 32;
+      var f2c = (v - 32) * 5 / 9;
+      top += '<tr><th>摂氏 ' + v + ' ℃</th><td>→ 華氏 <b>' + c2f.toFixed(1) + ' ℉</b></td></tr>';
+      top += '<tr><th>華氏 ' + v + ' ℉</th><td>→ 摂氏 <b>' + f2c.toFixed(1) + ' ℃</b></td></tr>';
+      top += '<tr><th>絶対温度 (K)</th><td>' + (v + 273.15).toFixed(2) + ' K</td></tr>';
+    } else if (this.cat === 'base') {
+      var intV = Math.floor(Math.abs(v));
+      top += '<tr><th>10進数 (DEC)</th><td><b>' + intV.toString(10) + '</b></td></tr>';
+      top += '<tr><th>2進数 (BIN)</th><td><b>' + intV.toString(2) + '</b></td></tr>';
+      top += '<tr><th>16進数 (HEX)</th><td><b>0x' + intV.toString(16).toUpperCase() + '</b></td></tr>';
+    }
+    top += '</table></div>';
+    document.getElementById('top-body').innerHTML = top;
+
+    var bot = '<div style="margin-bottom:4px; text-align:center;">';
+    bot += '<button type="button" class="btn btn-sm ' + (this.cat === 'len' ? 'btn-accent' : '') + '" onclick="AppConv.setCat(\'len\')">長さ</button> ';
+    bot += '<button type="button" class="btn btn-sm ' + (this.cat === 'weight' ? 'btn-accent' : '') + '" onclick="AppConv.setCat(\'weight\')">重さ</button> ';
+    bot += '<button type="button" class="btn btn-sm ' + (this.cat === 'temp' ? 'btn-accent' : '') + '" onclick="AppConv.setCat(\'temp\')">温度</button> ';
+    bot += '<button type="button" class="btn btn-sm ' + (this.cat === 'base' ? 'btn-accent' : '') + '" onclick="AppConv.setCat(\'base\')">進数</button>';
+    bot += '</div>';
+
+    var keys = [
+      ['7', '8', '9'],
+      ['4', '5', '6'],
+      ['1', '2', '3'],
+      ['0', '.', 'C']
+    ];
+    bot += '<table class="calc-grid">';
+    for (var r = 0; r < 4; r++) {
+      bot += '<tr>';
+      for (var c = 0; c < 3; c++) {
+        var k = keys[r][c];
+        bot += '<td style="height:34px;" onclick="AppConv.press(\'' + k + '\')">' + k + '</td>';
+      }
+      bot += '</tr>';
+    }
+    bot += '</table>';
+    document.getElementById('bottom-body').innerHTML = bot;
+  },
+  setCat: function(c) {
+    this.cat = c;
+    this.render();
+  },
+  press: function(k) {
+    if (k === 'C') {
+      this.valStr = '0';
+    } else if (k === '.') {
+      if (this.valStr.indexOf('.') === -1) this.valStr += '.';
+    } else {
+      if (this.valStr === '0') this.valStr = k;
+      else if (this.valStr.length < 10) this.valStr += k;
+    }
+    this.render();
+  }
+};
+
+/* ==========================================================================
+   7. 多機能サイコロ＆ルーレット
+   ========================================================================== */
+var AppDice = {
+  lastResult: 'READY',
+  lastDetail: 'ダイスまたはルーレットを実行',
+  history: [],
+  items: ['大吉', '中吉', '小吉', '凶', 'ラーメン', 'カレー'],
+  init: function() {
+    this.render();
+  },
+  render: function() {
+    var top = '<div class="card" style="text-align:center; padding:8px;">';
+    top += '<div style="font-size:10px; color:var(--fg-sub);">' + OS.esc(this.lastDetail) + '</div>';
+    top += '<div style="font-size:28px; font-weight:bold; color:var(--accent); margin:4px 0;">' + OS.esc(this.lastResult) + '</div>';
+    top += '</div>';
+
+    top += '<div class="card" style="height:106px; overflow-y:auto;">';
+    top += '<div style="font-size:10px; font-weight:bold; border-bottom:1px solid var(--border); margin-bottom:2px;">■ 抽選＆出目履歴</div>';
+    for (var i = 0; i < this.history.length; i++) {
+      top += '<div style="font-size:10px; border-bottom:1px dashed var(--border);">' + OS.esc(this.history[i]) + '</div>';
+    }
+    top += '</div>';
+    document.getElementById('top-body').innerHTML = top;
+
+    var bot = '<div class="card" style="text-align:center;">';
+    bot += '<div style="font-size:10px; font-weight:bold; margin-bottom:3px;">多面体ダイス＆コイントス</div>';
+    bot += '<button type="button" class="btn btn-sm" onclick="AppDice.roll(6)">D6</button> ';
+    bot += '<button type="button" class="btn btn-sm" onclick="AppDice.roll(10)">D10</button> ';
+    bot += '<button type="button" class="btn btn-sm" onclick="AppDice.roll(20)">D20</button> ';
+    bot += '<button type="button" class="btn btn-sm" onclick="AppDice.roll(100)">D100</button> ';
+    bot += '<button type="button" class="btn btn-sm" onclick="AppDice.roll2D6()">2D6合計</button> ';
+    bot += '<button type="button" class="btn btn-sm" onclick="AppDice.coin()">コイン</button>';
+    bot += '</div>';
+
+    bot += '<div class="card">';
+    bot += '<div style="font-size:10px; font-weight:bold; margin-bottom:3px;">カスタムルーレット (最大6項目)</div>';
+    for (var idx = 0; idx < 6; idx++) {
+      bot += '<input type="text" id="rl-item-' + idx + '" value="' + OS.esc(this.items[idx] || '') + '" style="width:94px; margin:1px;" onchange="AppDice.saveItems()">';
+    }
+    bot += '<div style="margin-top:4px; text-align:center;">';
+    bot += '<button type="button" class="btn btn-accent" style="width:90%; font-weight:bold;" onclick="AppDice.spin()">★ ルーレット抽選スタート！</button>';
+    bot += '</div></div>';
+    document.getElementById('bottom-body').innerHTML = bot;
+  },
+  saveItems: function() {
+    for (var i = 0; i < 6; i++) {
+      var el = document.getElementById('rl-item-' + i);
+      if (el) this.items[i] = el.value;
+    }
+  },
+  addHist: function(res, det) {
+    this.lastResult = res;
+    this.lastDetail = det;
+    this.history.unshift(det + ' → ' + res);
+    if (this.history.length > 10) this.history.pop();
+    this.render();
+  },
+  roll: function(max) {
+    var n = Math.floor(Math.random() * max) + 1;
+    this.addHist(String(n), '1D' + max + ' ロール');
+  },
+  roll2D6: function() {
+    var a = Math.floor(Math.random() * 6) + 1;
+    var b = Math.floor(Math.random() * 6) + 1;
+    this.addHist(String(a + b), '2D6 (' + a + ' + ' + b + ')');
+  },
+  coin: function() {
+    var r = (Math.random() < 0.5) ? '表 (HEADS)' : '裏 (TAILS)';
+    this.addHist(r, 'コイントス');
+  },
+  spin: function() {
+    this.saveItems();
+    var valid = [];
+    for (var i = 0; i < 6; i++) {
+      if (this.items[i] && this.items[i].replace(/\s/g, '') !== '') valid.push(this.items[i]);
+    }
+    if (valid.length === 0) return;
+    var pick = valid[Math.floor(Math.random() * valid.length)];
+    this.addHist(pick, 'ルーレット (' + valid.length + '項目から抽選)');
+  }
+};
+
+/* ==========================================================================
+   8. カラーコード＆配色シミュレーター
+   ========================================================================== */
+var AppColor = {
+  r: 49,
+  g: 130,
+  b: 206,
+  init: function() {
+    this.render();
+  },
+  toHex: function(r, g, b) {
+    var hr = ('0' + r.toString(16)).slice(-2);
+    var hg = ('0' + g.toString(16)).slice(-2);
+    var hb = ('0' + b.toString(16)).slice(-2);
+    return ('#' + hr + hg + hb).toUpperCase();
+  },
+  render: function() {
+    var hex = this.toHex(this.r, this.g, this.b);
+    var compHex = this.toHex(255 - this.r, 255 - this.g, 255 - this.b);
+    var ana1 = this.toHex(Math.min(255, this.r + 40), Math.max(0, this.g - 20), this.b);
+    var ana2 = this.toHex(Math.max(0, this.r - 20), Math.min(255, this.g + 40), this.b);
+
+    var top = '<div class="card">';
+    top += '<div style="font-size:10px; font-weight:bold; margin-bottom:3px;">■ 選択カラープレビュー</div>';
+    top += '<div style="height:44px; background:' + hex + '; border:1px solid #000; border-radius:3px;"></div>';
+    top += '<div style="text-align:center; font-size:13px; font-weight:bold; margin-top:3px;">' + hex + ' (R:' + this.r + ' G:' + this.g + ' B:' + this.b + ')</div>';
+    top += '</div>';
+
+    top += '<div class="card">';
+    top += '<div style="font-size:10px; font-weight:bold; margin-bottom:3px;">■ 相性の良い配色パレット (補色・類似色)</div>';
+    top += '<table><tr>';
+    top += '<td style="text-align:center; width:33%;"><div style="height:26px; background:' + compHex + '; border:1px solid #000;"></div>補色<br><b>' + compHex + '</b></td>';
+    top += '<td style="text-align:center; width:33%;"><div style="height:26px; background:' + ana1 + '; border:1px solid #000;"></div>類似色A<br><b>' + ana1 + '</b></td>';
+    top += '<td style="text-align:center; width:33%;"><div style="height:26px; background:' + ana2 + '; border:1px solid #000;"></div>類似色B<br><b>' + ana2 + '</b></td>';
+    top += '</tr></table></div>';
+    document.getElementById('top-body').innerHTML = top;
+
+    var channels = [
+      { key: 'r', label: 'R (赤)', val: this.r, color: '#e53e3e' },
+      { key: 'g', label: 'G (緑)', val: this.g, color: '#38a169' },
+      { key: 'b', label: 'B (青)', val: this.b, color: '#3182ce' }
+    ];
+    var bot = '';
+    for (var i = 0; i < 3; i++) {
+      var ch = channels[i];
+      bot += '<div class="card" style="padding:4px;">';
+      bot += '<span style="display:inline-block; width:68px; font-weight:bold; color:' + ch.color + ';">' + ch.label + ': ' + ch.val + '</span>';
+      bot += '<button type="button" class="btn btn-sm" onclick="AppColor.adj(\'' + ch.key + '\', -10)">-10</button> ';
+      bot += '<button type="button" class="btn btn-sm" onclick="AppColor.adj(\'' + ch.key + '\', -1)">-1</button> ';
+      bot += '<button type="button" class="btn btn-sm" onclick="AppColor.adj(\'' + ch.key + '\', 1)">+1</button> ';
+      bot += '<button type="button" class="btn btn-sm" onclick="AppColor.adj(\'' + ch.key + '\', 10)">+10</button>';
+      bot += '</div>';
+    }
+    bot += '<div style="text-align:center; margin-top:6px;">';
+    bot += '<button type="button" class="btn btn-accent" style="width:90%; font-weight:bold;" onclick="AppColor.random()">★ ランダム配色を生成</button>';
+    bot += '</div>';
+    document.getElementById('bottom-body').innerHTML = bot;
+  },
+  adj: function(key, delta) {
+    this[key] = Math.max(0, Math.min(255, this[key] + delta));
+    this.render();
+  },
+  random: function() {
+    this.r = Math.floor(Math.random() * 256);
+    this.g = Math.floor(Math.random() * 256);
+    this.b = Math.floor(Math.random() * 256);
+    this.render();
+  }
+};
+
+/* ==========================================================================
+   9. マルチスコアボード
+   ========================================================================== */
+var AppScore = {
+  init: function() {
+    this.render();
+  },
+  render: function() {
+    var list = [];
+    var maxScore = 1;
+    for (var i = 0; i < 4; i++) {
+      list.push({ idx: i, name: OS.data.scoreboard[i].name, score: OS.data.scoreboard[i].score });
+      if (Math.abs(OS.data.scoreboard[i].score) > maxScore) {
+        maxScore = Math.abs(OS.data.scoreboard[i].score);
+      }
+    }
+    list.sort(function(a, b) { return b.score - a.score; });
+
+    var colors = ['#e53e3e', '#3182ce', '#38a169', '#d69e2e'];
+    var top = '<div class="card">';
+    top += '<div style="font-size:10px; font-weight:bold; border-bottom:1px solid var(--border); margin-bottom:4px;">■ リアルタイム順位＆点差グラフ</div>';
+    for (var r = 0; r < 4; r++) {
+      var p = list[r];
+      var pct = Math.max(5, Math.min(100, Math.round((Math.max(0, p.score) / maxScore) * 100)));
+      top += '<div style="margin-bottom:6px;">';
+      top += '<div style="font-size:11px; font-weight:bold;">' + (r + 1) + '位: ' + OS.esc(p.name) + ' <span style="float:right;">' + p.score + ' pts</span></div>';
+      top += '<div style="width:100%; height:12px; background:var(--btn-bg); border-radius:3px; overflow:hidden;">';
+      top += '<div style="width:' + pct + '%; height:12px; background:' + colors[p.idx] + ';"></div>';
+      top += '</div></div>';
+    }
+    top += '</div>';
+    document.getElementById('top-body').innerHTML = top;
+
+    var bot = '';
+    for (var i2 = 0; i2 < 4; i2++) {
+      var item = OS.data.scoreboard[i2];
+      bot += '<div class="card" style="padding:3px 4px; margin-bottom:3px;">';
+      bot += '<input type="text" value="' + OS.esc(item.name) + '" style="width:82px;" onchange="AppScore.setName(' + i2 + ', this.value)"> ';
+      bot += '<span style="display:inline-block; width:44px; text-align:center; font-weight:bold;">' + item.score + '</span>';
+      bot += '<button type="button" class="btn btn-sm" onclick="AppScore.add(' + i2 + ', -1)">-1</button> ';
+      bot += '<button type="button" class="btn btn-accent btn-sm" onclick="AppScore.add(' + i2 + ', 1)">+1</button> ';
+      bot += '<button type="button" class="btn btn-sm" onclick="AppScore.add(' + i2 + ', 5)">+5</button>';
+      bot += '</div>';
+    }
+    bot += '<div style="text-align:center; margin-top:4px;">';
+    bot += '<button type="button" class="btn btn-danger btn-sm" style="width:60%;" onclick="AppScore.resetAll()">全員スコアを0にリセット</button>';
+    bot += '</div>';
+    document.getElementById('bottom-body').innerHTML = bot;
+  },
+  setName: function(idx, val) {
+    OS.data.scoreboard[idx].name = val || ('P' + (idx + 1));
+    OS.saveStorage();
+    this.render();
+  },
+  add: function(idx, delta) {
+    OS.data.scoreboard[idx].score += delta;
+    OS.saveStorage();
+    this.render();
+  },
+  resetAll: function() {
+    for (var i = 0; i < 4; i++) OS.data.scoreboard[i].score = 0;
+    OS.saveStorage();
+    this.render();
+  }
+};
+
+/* ==========================================================================
+   10. フラッピーバード (2画面連動ミニゲーム)
+   ========================================================================== */
+var AppFlappy = {
+  state: 'ready', // ready | play | gameover
+  birdY: 100,
+  birdVy: 0,
+  pipes: [],
+  score: 0,
+  frameCnt: 0,
+  init: function() {
+    this.state = 'ready';
+    this.birdY = 100;
+    this.birdVy = 0;
+    this.pipes = [];
+    this.score = 0;
+    this.frameCnt = 0;
+    this.render();
+  },
+  render: function() {
+    var best = OS.data.scores.flappyBest;
+    var top = '<div class="card" style="text-align:center; padding:6px; background:#4fd1c5; color:#fff; height:200px; position:relative; overflow:hidden;">';
+    top += '<div style="font-size:14px; font-weight:bold; margin-bottom:2px;">FLAPPY BIRD 3DS</div>';
+    top += '<div style="font-size:24px; font-weight:bold; margin-bottom:4px;">SCORE: <span id="flappy-score">' + this.score + '</span></div>';
+    top += '<div style="font-size:10px;">BEST: <span id="flappy-best">' + best + '</span></div>';
+    top += '<div id="flappy-canvas-wrap" style="width:280px; height:120px; background:#87ceeb; margin:4px auto; position:relative; border:1px solid #fff; overflow:hidden;">';
+    top += '<div id="fb-bird" style="position:absolute; left:50px; top:' + Math.round(this.birdY) + 'px; width:16px; height:16px; background:#ecc94b; border-radius:50%; border:1px solid #000;"></div>';
+    for (var i = 0; i < this.pipes.length; i++) {
+      var p = this.pipes[i];
+      top += '<div style="position:absolute; left:' + Math.round(p.x) + 'px; top:0; width:30px; height:' + p.topH + 'px; background:#38a169; border:1px solid #000;"></div>';
+      top += '<div style="position:absolute; left:' + Math.round(p.x) + 'px; top:' + (p.topH + 50) + 'px; width:30px; height:' + (120 - p.topH - 50) + 'px; background:#38a169; border:1px solid #000;"></div>';
+    }
+    top += '</div></div>';
+    document.getElementById('top-body').innerHTML = top;
+
+    var bot = '<div class="card" style="text-align:center; padding:16px; height:200px;">';
+    if (this.state === 'ready') {
+      bot += '<div style="font-size:13px; font-weight:bold; margin-bottom:12px;">下画面をタッチしてスタート！</div>';
+      bot += '<button type="button" class="btn btn-accent" style="width:80%; height:48px; font-size:16px; font-weight:bold;" onclick="AppFlappy.jump()">★ じゅんぱくジャンプ！</button>';
+    } else if (this.state === 'play') {
+      bot += '<button type="button" class="btn btn-accent" style="width:100%; height:140px; font-size:22px; font-weight:bold;" onclick="AppFlappy.jump()">👆 タッチしてジャンプ！</button>';
+    } else {
+      bot += '<div style="font-size:14px; font-weight:bold; color:#e53e3e; margin-bottom:8px;">GAME OVER!!</div>';
+      bot += '<div style="font-size:12px; margin-bottom:10px;">スコア: <b>' + this.score + '</b></div>';
+      bot += '<button type="button" class="btn btn-danger" style="width:80%; height:44px; font-size:14px; font-weight:bold;" onclick="AppFlappy.init()">もう一度プレイ</button>';
+    }
+    bot += '</div>';
+    document.getElementById('bottom-body').innerHTML = bot;
+  },
+  start: function() {
+    if (this.state === 'play') return;
+    this.state = 'play';
+    this.birdY = 50;
+    this.birdVy = 0;
+    this.pipes = [];
+    this.score = 0;
+    this.frameCnt = 0;
+
+    var self = this;
+    var id = setInterval(function() {
+      if (self.state !== 'play') return;
+      self.frameCnt++;
+      self.birdVy += 0.5; // 重力
+      self.birdY += self.birdVy;
+
+      // パイプ生成
+      if (self.frameCnt % 70 === 0) {
+        var topH = Math.floor(Math.random() * 50) + 20;
+        self.pipes.push({ x: 280, topH: topH, passed: false });
+      }
+
+      // パイプ移動
+      for (var i = self.pipes.length - 1; i >= 0; i--) {
+        self.pipes[i].x -= 3;
+        if (self.pipes[i].x < -30) {
+          self.pipes.splice(i, 1);
+        } else if (!self.pipes[i].passed && self.pipes[i].x < 50) {
+          self.pipes[i].passed = true;
+          self.score++;
+          if (self.score > OS.data.scores.flappyBest) {
+            OS.data.scores.flappyBest = self.score;
+            OS.saveStorage();
+          }
+        }
+      }
+
+      // 衝突判定
+      if (self.birdY < 0 || self.birdY > 104) {
+        self.gameOver();
+      }
+      for (var j = 0; j < self.pipes.length; j++) {
+        var p = self.pipes[j];
+        if (p.x < 66 && p.x > 34) {
+          if (self.birdY < p.topH || self.birdY > p.topH + 42) {
+            self.gameOver();
+          }
+        }
+      }
+
+      // DOM更新
+      var birdEl = document.getElementById('fb-bird');
+      var scoreEl = document.getElementById('flappy-score');
+      var bestEl = document.getElementById('flappy-best');
+      if (birdEl) birdEl.style.top = Math.round(self.birdY) + 'px';
+      if (scoreEl) scoreEl.innerHTML = self.score;
+      if (bestEl) bestEl.innerHTML = OS.data.scores.flappyBest;
+
+      // パイプ再描画
+      var wrap = document.getElementById('flappy-canvas-wrap');
+      if (wrap) {
+        var pHtml = '<div id="fb-bird" style="position:absolute; left:50px; top:' + Math.round(self.birdY) + 'px; width:16px; height:16px; background:#ecc94b; border-radius:50%; border:1px solid #000;"></div>';
+        for (var k = 0; k < self.pipes.length; k++) {
+          var pk = self.pipes[k];
+          pHtml += '<div style="position:absolute; left:' + Math.round(pk.x) + 'px; top:0; width:30px; height:' + pk.topH + 'px; background:#38a169; border:1px solid #000;"></div>';
+          pHtml += '<div style="position:absolute; left:' + Math.round(pk.x) + 'px; top:' + (pk.topH + 50) + 'px; width:30px; height:' + (120 - pk.topH - 50) + 'px; background:#38a169; border:1px solid #000;"></div>';
+        }
+        wrap.innerHTML = pHtml;
+      }
+    }, 40);
+    OS.registerTimer(id);
+  },
+  jump: function() {
+    if (this.state === 'ready') {
+      this.start();
+    }
+    if (this.state === 'play') {
+      this.birdVy = -6;
+    }
+  },
+  gameOver: function() {
+    this.state = 'gameover';
+    OS.clearAllTimers();
+    this.render();
+  }
+};
+
+/* ==========================================================================
+   11. マインスイーパー (9x9 / 地雷10個)
+   ========================================================================== */
+var AppMine = {
+  size: 9,
+  mines: 10,
+  board: [],
+  flagMode: false,
+  state: 'ready',
+  sec: 0,
+  init: function() {
+    this.newGame();
+  },
+  newGame: function() {
+    OS.clearAllTimers();
+    this.board = [];
+    this.sec = 0;
+    this.state = 'ready';
+    for (var i = 0; i < 81; i++) {
+      this.board.push({ mine: false, open: false, flag: false, count: 0 });
+    }
+    var placed = 0;
+    while (placed < this.mines) {
+      var idx = Math.floor(Math.random() * 81);
+      if (!this.board[idx].mine) {
+        this.board[idx].mine = true;
+        placed++;
+      }
+    }
+    for (var r = 0; r < 9; r++) {
+      for (var c = 0; c < 9; c++) {
+        var idx2 = r * 9 + c;
+        if (this.board[idx2].mine) continue;
+        var cnt = 0;
+        for (var dr = -1; dr <= 1; dr++) {
+          for (var dc = -1; dc <= 1; dc++) {
+            var nr = r + dr, nc = c + dc;
+            if (nr >= 0 && nr < 9 && nc >= 0 && nc < 9) {
+              if (this.board[nr * 9 + nc].mine) cnt++;
+            }
+          }
+        }
+        this.board[idx2].count = cnt;
+      }
+    }
+    this.render();
+  },
+  startTimer: function() {
+    var self = this;
+    var id = setInterval(function() {
+      if (self.state === 'play') {
+        self.sec++;
+        var el = document.getElementById('ms-time');
+        if (el) el.innerHTML = self.sec + '秒';
+      }
+    }, 1000);
+    OS.registerTimer(id);
+  },
+  render: function() {
+    var flags = 0;
+    for (var i = 0; i < 81; i++) if (this.board[i].flag) flags++;
+    var best = (OS.data.scores.msBest !== null) ? (OS.data.scores.msBest + '秒') : 'なし';
+    var msg = '地雷を避けて全マス開こう！';
+    if (this.state === 'win') msg = '★ CLEAR!! おめでとう！ ★';
+    if (this.state === 'lose') msg = '× BOOM!! 地雷を踏みました ×';
+
+    var top = '<div class="card" style="text-align:center;">';
+    top += '<div style="font-size:12px; font-weight:bold; color:var(--accent);">' + msg + '</div>';
+    top += '</div>';
+
+    top += '<div class="card"><table>';
+    top += '<tr><th>残り地雷</th><td><b>' + (this.mines - flags) + '</b> / ' + this.mines + '</td></tr>';
+    top += '<tr><th>経過時間</th><td><b id="ms-time">' + this.sec + '秒</b></td></tr>';
+    top += '<tr><th>自己ベスト</th><td><b>' + best + '</b></td></tr>';
+    top += '</table></div>';
+
+    top += '<div class="card" style="font-size:10px;">';
+    top += '<b>【操作ガイド】</b><br>';
+    top += '下画面右のボタンで「掘る」と「旗」を切り替えて盤面をタッチ！';
+    top += '</div>';
+    document.getElementById('top-body').innerHTML = top;
+
+    var bot = '<div style="float:left; width:202px;">';
+    bot += '<table style="width:198px; border-collapse:collapse;">';
+    for (var r = 0; r < 9; r++) {
+      bot += '<tr>';
+      for (var c = 0; c < 9; c++) {
+        var idx = r * 9 + c;
+        var cell = this.board[idx];
+        var cls = 'ms-cell' + (cell.open ? ' ms-open' : '');
+        var txt = '';
+        var clr = '';
+        if (cell.open) {
+          if (cell.mine) {
+            txt = '●';
+            clr = 'color:#e53e3e;';
+          } else if (cell.count > 0) {
+            txt = String(cell.count);
+            var nColors = ['', '#3182ce', '#38a169', '#e53e3e', '#805ad5', '#744210', '#319795', '#000', '#666'];
+            clr = 'color:' + nColors[cell.count] + ';';
+          }
+        } else if (cell.flag) {
+          txt = '▲';
+          clr = 'color:#dd6b20;';
+        }
+        bot += '<td class="' + cls + '" style="' + clr + '" onclick="AppMine.clickCell(' + idx + ')">' + txt + '</td>';
+      }
+      bot += '</tr>';
+    }
+    bot += '</table></div>';
+
+    bot += '<div style="float:right; width:104px; text-align:center;">';
+    bot += '<div class="card" style="margin-bottom:8px;">';
+    bot += '<div style="font-size:10px; margin-bottom:4px;">タッチ動作モード</div>';
+    bot += '<button type="button" class="btn ' + (!this.flagMode ? 'btn-accent' : '') + '" style="width:100%; margin-bottom:4px;" onclick="AppMine.setFlag(false)">⛏ 掘る</button>';
+    bot += '<button type="button" class="btn ' + (this.flagMode ? 'btn-accent' : '') + '" style="width:100%;" onclick="AppMine.setFlag(true)">▲ 旗を立てる</button>';
+    bot += '</div>';
+    bot += '<button type="button" class="btn btn-danger" style="width:100%;" onclick="AppMine.newGame()">最初から</button>';
+    bot += '</div>';
+    document.getElementById('bottom-body').innerHTML = bot;
+  },
+  setFlag: function(f) {
+    this.flagMode = f;
+    this.render();
+  },
+  clickCell: function(idx) {
+    if (this.state === 'win' || this.state === 'lose') return;
+    if (this.state === 'ready') {
+      this.state = 'play';
+      this.startTimer();
+    }
+    var cell = this.board[idx];
+    if (this.flagMode) {
+      if (!cell.open) cell.flag = !cell.flag;
+      this.render();
+      return;
+    }
+    if (cell.flag || cell.open) return;
+    if (cell.mine) {
+      cell.open = true;
+      this.state = 'lose';
+      OS.clearAllTimers();
+      for (var i = 0; i < 81; i++) if (this.board[i].mine) this.board[i].open = true;
+      this.render();
+      return;
+    }
+    this.openFlood(idx);
+    this.checkWin();
+    this.render();
+  },
+  openFlood: function(idx) {
+    var stack = [idx];
+    while (stack.length > 0) {
+      var cur = stack.pop();
+      var cell = this.board[cur];
+      if (cell.open || cell.flag) continue;
+      cell.open = true;
+      if (cell.count === 0) {
+        var r = Math.floor(cur / 9), c = cur % 9;
+        for (var dr = -1; dr <= 1; dr++) {
+          for (var dc = -1; dc <= 1; dc++) {
+            var nr = r + dr, nc = c + dc;
+            if (nr >= 0 && nr < 9 && nc >= 0 && nc < 9) {
+              var nIdx = nr * 9 + nc;
+              if (!this.board[nIdx].open && !this.board[nIdx].mine) {
+                stack.push(nIdx);
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  checkWin: function() {
+    var closedSafe = 0;
+    for (var i = 0; i < 81; i++) {
+      if (!this.board[i].mine && !this.board[i].open) closedSafe++;
+    }
+    if (closedSafe === 0) {
+      this.state = 'win';
+      OS.clearAllTimers();
+      if (OS.data.scores.msBest === null || this.sec < OS.data.scores.msBest) {
+        OS.data.scores.msBest = this.sec;
+        OS.saveStorage();
+      }
+    }
+  }
+};
+
+/* ==========================================================================
+   12. スライドパズル (15パズル)
+   ========================================================================== */
+var AppP15 = {
+  tiles: [],
+  moves: 0,
+  cleared: false,
+  init: function() {
+    this.newGame();
+  },
+  newGame: function() {
+    this.tiles = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 0];
+    this.moves = 0;
+    this.cleared = false;
+    var emptyIdx = 15;
+    for (var i = 0; i < 120; i++) {
+      var r = Math.floor(emptyIdx / 4), c = emptyIdx % 4;
+      var nbrs = [];
+      if (r > 0) nbrs.push(emptyIdx - 4);
+      if (r < 3) nbrs.push(emptyIdx + 4);
+      if (c > 0) nbrs.push(emptyIdx - 1);
+      if (c < 3) nbrs.push(emptyIdx + 1);
+      var pick = nbrs[Math.floor(Math.random() * nbrs.length)];
+      this.tiles[emptyIdx] = this.tiles[pick];
+      this.tiles[pick] = 0;
+      emptyIdx = pick;
+    }
+    this.render();
+  },
+  render: function() {
+    var best = (OS.data.scores.p15Best !== null) ? (OS.data.scores.p15Best + '手') : 'なし';
+
+    var top = '<div style="float:left; width:148px;">';
+    top += '<div class="card">';
+    top += '<div style="font-size:10px; font-weight:bold; text-align:center; margin-bottom:2px;">完成見本図</div>';
+    top += '<table>';
+    for (var r = 0; r < 4; r++) {
+      top += '<tr>';
+      for (var c = 0; c < 4; c++) {
+        var n = r * 4 + c + 1;
+        top += '<td style="text-align:center; font-weight:bold;">' + (n < 16 ? n : '') + '</td>';
+      }
+      top += '</tr>';
+    }
+    top += '</table></div></div>';
+
+    top += '<div style="float:right; width:158px;">';
+    top += '<div class="card">';
+    top += '<div style="font-size:11px; font-weight:bold; color:var(--accent); text-align:center;">' + (this.cleared ? '★ COMPLETE! ★' : '1〜15を順番に並べよう') + '</div>';
+    top += '</div>';
+    top += '<div class="card"><table>';
+    top += '<tr><th>現在手数</th><td><b>' + this.moves + ' 手</b></td></tr>';
+    top += '<tr><th>ベスト記録</th><td><b>' + best + '</b></td></tr>';
+    top += '</table></div>';
+    top += '</div>';
+    document.getElementById('top-body').innerHTML = top;
+
+    var bot = '<div style="float:left; width:202px;">';
+    bot += '<table style="width:196px; border-collapse:collapse;">';
+    for (var r2 = 0; r2 < 4; r2++) {
+      bot += '<tr>';
+      for (var c2 = 0; c2 < 4; c2++) {
+        var idx = r2 * 4 + c2;
+        var v = this.tiles[idx];
+        if (v === 0) {
+          bot += '<td class="p15-cell p15-empty"></td>';
+        } else {
+          bot += '<td class="p15-cell" onclick="AppP15.slide(' + idx + ')">' + v + '</td>';
+        }
+      }
+      bot += '</tr>';
+    }
+    bot += '</table></div>';
+
+    bot += '<div style="float:right; width:104px; text-align:center;">';
+    bot += '<div class="card" style="font-size:10px; margin-bottom:10px;">空白の隣のパネルをタッチしてスライド</div>';
+    bot += '<button type="button" class="btn btn-danger" style="width:100%;" onclick="AppP15.newGame()">シャッフル</button>';
+    bot += '</div>';
+    document.getElementById('bottom-body').innerHTML = bot;
+  },
+  slide: function(idx) {
+    if (this.cleared) return;
+    var emptyIdx = -1;
+    for (var i = 0; i < 16; i++) if (this.tiles[i] === 0) emptyIdx = i;
+    var r1 = Math.floor(idx / 4), c1 = idx % 4;
+    var r2 = Math.floor(emptyIdx / 4), c2 = emptyIdx % 4;
+    if (Math.abs(r1 - r2) + Math.abs(c1 - c2) === 1) {
+      this.tiles[emptyIdx] = this.tiles[idx];
+      this.tiles[idx] = 0;
+      this.moves++;
+      var ok = true;
+      for (var j = 0; j < 15; j++) {
+        if (this.tiles[j] !== j + 1) ok = false;
+      }
+      if (ok) {
+        this.cleared = true;
+        if (OS.data.scores.p15Best === null || this.moves < OS.data.scores.p15Best) {
+          OS.data.scores.p15Best = this.moves;
+          OS.saveStorage();
+        }
+      }
+      this.render();
+    }
+  }
+};
+
+/* ==========================================================================
+   13. ライツアウト (ステージ1〜10)
+   ========================================================================== */
+var AppLights = {
+  stage: 1,
+  grid: [],
+  moves: 0,
+  targetMoves: 3,
+  cleared: false,
+  stagePatterns: [
+    [12],
+    [6, 18],
+    [0, 4, 20, 24],
+    [2, 10, 14, 22],
+    [1, 3, 12, 21, 23],
+    [0, 2, 4, 12, 22],
+    [5, 7, 9, 15, 17, 19],
+    [0, 6, 12, 18, 24, 4, 20],
+    [1, 5, 7, 11, 13, 17, 19, 23],
+    [0, 1, 3, 4, 10, 12, 14, 20, 24]
+  ],
+  init: function() {
+    this.loadStage(this.stage);
+  },
+  loadStage: function(st) {
+    this.stage = st;
+    this.moves = 0;
+    this.cleared = false;
+    this.grid = [];
+    for (var i = 0; i < 25; i++) this.grid.push(false);
+    var pat = this.stagePatterns[st - 1] || [12];
+    this.targetMoves = pat.length;
+    for (var j = 0; j < pat.length; j++) {
+      this.toggleRaw(pat[j]);
+    }
+    this.render();
+  },
+  toggleRaw: function(idx) {
+    var r = Math.floor(idx / 5), c = idx % 5;
+    var coords = [[r, c], [r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]];
+    for (var i = 0; i < coords.length; i++) {
+      var nr = coords[i][0], nc = coords[i][1];
+      if (nr >= 0 && nr < 5 && nc >= 0 && nc < 5) {
+        var nIdx = nr * 5 + nc;
+        this.grid[nIdx] = !this.grid[nIdx];
+      }
+    }
+  },
+  render: function() {
+    var top = '<div class="card" style="text-align:center;">';
+    top += '<div style="font-size:13px; font-weight:bold; color:var(--accent);">';
+    top += this.cleared ? '★ STAGE ' + this.stage + ' CLEAR! ★' : 'STAGE ' + this.stage + ' / 10';
+    top += '</div></div>';
+
+    top += '<div class="card"><table>';
+    top += '<tr><th>目標手数</th><td><b>' + this.targetMoves + ' 手</b></td></tr>';
+    top += '<tr><th>現在手数</th><td><b>' + this.moves + ' 手</b></td></tr>';
+    top += '<tr><th>最高到達</th><td><b>Stage ' + OS.data.scores.loCleared + ' クリア済</b></td></tr>';
+    top += '</table></div>';
+
+    top += '<div class="card" style="font-size:10px;">';
+    top += '<b>【ルール】</b> タッチしたパネルと上下左右が反転します。すべてのライトを消灯（OFF）にすればクリア！';
+    top += '</div>';
+    document.getElementById('top-body').innerHTML = top;
+
+    var bot = '<div style="float:left; width:196px;">';
+    bot += '<table style="width:190px; border-collapse:collapse;">';
+    for (var r = 0; r < 5; r++) {
+      bot += '<tr>';
+      for (var c = 0; c < 5; c++) {
+        var idx = r * 5 + c;
+        var on = this.grid[idx];
+        bot += '<td class="lo-cell ' + (on ? 'lo-on' : 'lo-off') + '" onclick="AppLights.tap(' + idx + ')">' + (on ? '●' : '・') + '</td>';
+      }
+      bot += '</tr>';
+    }
+    bot += '</table></div>';
+
+    bot += '<div style="float:right; width:110px; text-align:center;">';
+    bot += '<div style="font-size:10px; font-weight:bold; margin-bottom:2px;">ステージ選択</div>';
+    for (var s = 1; s <= 10; s++) {
+      var cls = (s === this.stage) ? 'btn btn-accent btn-sm' : 'btn btn-sm';
+      bot += '<button type="button" class="' + cls + '" style="width:28px; margin:1px;" onclick="AppLights.loadStage(' + s + ')">' + s + '</button>';
+    }
+    bot += '<div style="margin-top:8px;">';
+    bot += '<button type="button" class="btn btn-danger btn-sm" style="width:95%;" onclick="AppLights.loadStage(' + this.stage + ')">やり直し</button>';
+    bot += '</div></div>';
+    document.getElementById('bottom-body').innerHTML = bot;
+  },
+  tap: function(idx) {
+    if (this.cleared) return;
+    this.toggleRaw(idx);
+    this.moves++;
+    var allOff = true;
+    for (var i = 0; i < 25; i++) if (this.grid[i]) allOff = false;
+    if (allOff) {
+      this.cleared = true;
+      if (this.stage > OS.data.scores.loCleared) {
+        OS.data.scores.loCleared = this.stage;
+        OS.saveStorage();
+      }
+    }
+    this.render();
+  }
+};
+
+/* ==========================================================================
+   14. システム機能：セーブデータ管理
+   ========================================================================== */
+var AppBackup = {
+  statusMsg: '現在の全データをJSON形式で管理できます。',
+  init: function() {
+    this.statusMsg = '現在の全データをJSON形式で管理できます。';
+    this.render();
+  },
+  render: function() {
+    var jsonStr = JSON.stringify({
+      theme: OS.theme,
+      bookmarks: OS.data.bookmarks,
+      memos: OS.data.memos,
+      scores: OS.data.scores,
+      scoreboard: OS.data.scoreboard
+    });
+
+    var top = '<div class="card">';
+    top += '<div style="font-size:10px; font-weight:bold; color:var(--accent); margin-bottom:2px;">■ システムステータス</div>';
+    top += '<div style="font-size:10px;">' + OS.esc(this.statusMsg) + '</div>';
+    top += '</div>';
+
+    top += '<div class="card" style="font-size:10px;">';
+    top += '<div style="font-weight:bold; margin-bottom:2px;">■ 保存データ内訳</div>';
+    top += '・データサイズ: <b>' + jsonStr.length + ' bytes</b><br>';
+    top += '・ブックマーク: ' + OS.data.bookmarks.length + ' 件<br>';
+    top += '・メモ帳スロット: 5 件<br>';
+    top += '・ゲームハイスコア & スコアボード記録';
+    top += '</div>';
+    document.getElementById('top-body').innerHTML = top;
+
+    var bot = '<div style="font-size:10px; font-weight:bold; margin-bottom:2px;">バックアップ用JSON文字列 (コピー/貼付):</div>';
+    bot += '<textarea id="backup-json" style="width:100%; height:132px; font-size:9px; resize:none;">' + OS.esc(jsonStr) + '</textarea>';
+    bot += '<div style="margin-top:4px; text-align:center;">';
+    bot += '<button type="button" class="btn btn-sm" onclick="AppBackup.exportData()">最新書き出し</button> ';
+    bot += '<button type="button" class="btn btn-accent btn-sm" onclick="AppBackup.importData()">貼付データから復元</button> ';
+    bot += '<button type="button" class="btn btn-danger btn-sm" onclick="AppBackup.resetAll()">全初期化</button>';
+    bot += '</div>';
+    document.getElementById('bottom-body').innerHTML = bot;
+  },
+  exportData: function() {
+    this.statusMsg = '最新のセーブデータをJSON文字列へ書き出しました。';
+    this.render();
+  },
+  importData: function() {
+    var el = document.getElementById('backup-json');
+    if (!el || !el.value) return;
+    try {
+      var parsed = JSON.parse(el.value);
+      if (parsed.theme) OS.theme = parsed.theme;
+      if (parsed.bookmarks) OS.data.bookmarks = parsed.bookmarks;
+      if (parsed.memos) OS.data.memos = parsed.memos;
+      if (parsed.scores) OS.data.scores = parsed.scores;
+      if (parsed.scoreboard) OS.data.scoreboard = parsed.scoreboard;
+      OS.applyTheme();
+      OS.saveStorage();
+      this.statusMsg = '★ セーブデータの復元に成功しました！';
+    } catch (e) {
+      this.statusMsg = '× エラー: JSON形式が正しくありません。';
+    }
+    this.render();
+  },
+  resetAll: function() {
+    try {
+      localStorage.removeItem('3ds_os_portal_v2');
+    } catch (e) {}
+    OS.data.memos = ['', '', '', '', ''];
+    OS.data.scores = { msBest: null, p15Best: null, loCleared: 0, flappyBest: 0 };
+    OS.data.scoreboard = [
+      { name: 'P1', score: 0 },
+      { name: 'P2', score: 0 },
+      { name: 'P3', score: 0 },
+      { name: 'P4', score: 0 }
+    ];
+    OS.saveStorage();
+    this.statusMsg = 'すべてのデータを初期状態にリセットしました。';
+    this.render();
+  }
+};
+
+window.onload = function() {
+  OS.init();
+};
+</script>
+</body>
+</html>
